@@ -72,8 +72,7 @@ client.once("clientReady", async () => {
         };
     };
 
-    await server.members.fetch();
-    const father = server.members.cache.get(MY_ID!);
+    const father = server.members.cache.get(MY_ID!) ?? await server.members.fetch(MY_ID!);
     await father?.send("I'm online");
 
     setTimeout(async () => {

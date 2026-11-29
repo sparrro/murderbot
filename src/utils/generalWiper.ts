@@ -4,7 +4,7 @@ import { GENERAL_CHANNEL_ID } from "../config";
 
 export const generalWiper = async (server: Guild) => {
     await server.channels.fetch();
-    const generalCh = server.channels.cache.get(GENERAL_CHANNEL_ID!) as TextChannel;
+    const generalCh = (server.channels.cache.get(GENERAL_CHANNEL_ID!) as TextChannel) ?? await server.channels.fetch(GENERAL_CHANNEL_ID!);
     if (!generalCh) {
         console.log("Couldn't find the general channel");
         return;
