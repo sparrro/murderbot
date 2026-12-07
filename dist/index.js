@@ -22,6 +22,7 @@ const moment_timezone_1 = __importDefault(require("moment-timezone"));
 const formatTime_1 = require("./utils/formatTime");
 const list_json_1 = __importDefault(require("../assets/list.json"));
 const checkMessageContent_1 = require("./utils/checkMessageContent");
+const components_1 = require("./components");
 //cache
 const messages = [];
 const joins = [];
@@ -43,7 +44,7 @@ const client = new discord_js_1.Client({
     ]
 });
 client.once("clientReady", () => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b;
     console.log(`Logged in as ${client.user.tag}`);
     const server = client.guilds.cache.get(config_1.SERVER_ID);
     if (!server) {
@@ -106,6 +107,19 @@ client.once("clientReady", () => __awaiter(void 0, void 0, void 0, function* () 
         console.log("It is currently " + (0, moment_timezone_1.default)(Date.now()).tz("Europe/Stockholm").format("YYYY-MM-DD HH:mm"));
     }, 1000 * 60 * 60);
     /* await checkMemberRoles(server); */ //lola gör den själv
+    const verificationChannel = ((_b = server.channels.cache.get(config_1.AGE_VERIFICATION_CHANNEL_ID)) !== null && _b !== void 0 ? _b : yield server.channels.fetch(config_1.AGE_VERIFICATION_CHANNEL_ID));
+    const verificationChannelMsgs = yield verificationChannel.messages.fetch({ limit: 10 });
+    const verificationBotMsgs = verificationChannelMsgs.filter(message => message.author.id == config_1.MURDERBOT_ID);
+    if (verificationBotMsgs.size == 0) {
+        const { file } = list_json_1.default[Math.floor(Math.random() * list_json_1.default.length)];
+        const components = (0, components_1.createAgeVerificationButton)();
+        yield verificationChannel.send({
+            content: "Here will go the instructions for what to include in the image\n" +
+                "The image will be an example so people understand correctly",
+            files: [`assets/${file}`],
+            components
+        });
+    }
 }));
 client.login(config_1.TOKEN);
 //raid warning system
@@ -160,12 +174,10 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     const penultimate = usersMsgs[usersMsgs.length - 2];
     const latestContent = yield (0, checkMessageContent_1.checkMessageContent)(latest);
     const penultimateContent = yield (0, checkMessageContent_1.checkMessageContent)(penultimate);
-    if (latest.createdTimestamp - penultimate.createdTimestamp < 1000 * 60 * 60) {
+    if (latest.createdTimestamp - penultimate.createdTimestamp < 500) {
         console.log(`Suspiciously fast message sent by ${message.author.displayName}; delay: ${latest.createdTimestamp - penultimate.createdTimestamp} milliseconds`);
-        if (message.channel.id != config_1.MODLOG_CHANNEL_ID)
-            return;
         const inviteRegex = /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9-]+/i;
-        if ((latestContent.length > 15 && latestContent === penultimateContent) || inviteRegex.test(message.content)) {
+        if (latestContent === penultimateContent && (latestContent.length > 50 || inviteRegex.test(message.content))) {
             const member = (_b = (_a = message.guild) === null || _a === void 0 ? void 0 : _a.members.cache.get(message.author.id)) !== null && _b !== void 0 ? _b : yield ((_c = message.guild) === null || _c === void 0 ? void 0 : _c.members.fetch(message.author.id));
             if (!member) {
                 console.log("Failed to find " + message.author.displayName + " in order to kick them for spamming");
@@ -177,7 +189,8 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
             yield latest.delete();
             yield penultimate.delete();
             try {
-                yield member.send("Get 2-factor authentication before rejoining if you get your account back");
+                yield member.send("You've been kicked from Lola Paz's server for spamming\n" +
+                    "You're free to rejoin, but if you lost control of your account, get 2-factor authentication before doing so");
             }
             catch (_g) {
                 yield modLog.send("Failed to dm them to get 2FA before rejoining");

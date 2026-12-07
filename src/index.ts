@@ -1,4 +1,4 @@
-import { TOKEN, SERVER_ID, MY_ID, AMY_ID, GLOO_ID, LYKOPHOS_ID, NAMIRE_ID, TEEMOTHEE_ID, QATARI_ID, MODROLE_ID, LOLAPAZ_ID, HATERS_ID, CASPIAN_ID, MURKY_ID, ENEMY_ID, QUEZEL_ID, GENERAL_CHANNEL_ID, DUNGEON_CHANNEL_ID, BOTCHI_ID, ART_ID, MODLOG_CHANNEL_ID, MEMBER_ROLE_ID, SURVEY_CHANNEL_ID, REGION_ROLES_MESSAGE_ID, NORDIC_ROLE_ID, WESTERN_EUROPE_ROLE_ID, CENTRAL_EUROPE_ROLE_ID, SOUTHERN_EUROPE_ROLE_ID, EASTERN_EUROPE_ROLE_ID, NORTH_AMERICA_ROLE_ID, CENTRAL_AMERICA_ROLE_ID, CARIBBEAN_ROLE_ID, SOUTH_AMERICA_ROLE_ID, SUBSAHARAN_ROLE_ID, OCEANIA_ROLE_ID, NORTH_AFRICA_ROLE_ID, MIDDLE_EAST_ROLE_ID, CAUCASUS_ROLE_ID, SOUTH_ASIA_ROLE_ID, EAST_ASIA_ROLE_ID, SOUTHEAST_ASIA_ROLE_ID, HE_HIM_ROLE_ID, THEY_THEM_ROLE_ID, SHE_HER_ROLE_ID, RURAL_ROLE_ID, SUBURBAN_ROLE_ID, URBAN_ROLE_ID, POLL_PINGER_ROLE_ID, STREAM_NOTIF_ROLE_ID, ANONYMOUS_ROLE_ID, CHAT_ROLE_ID, AMERICAN_ROLE_ID, CANADIAN_ROLE_ID, FRENCH_ROLE_ID, SPANISH_ROLE_ID, WASP_ROLE_ID, PRONOUN_ROLES_MESSAGE_ID, HABITAT_ROLES_MESSAGE_ID, PING_ROLE_MESSAGE_ID, NOTIF_ROLE_MESSAGE_ID, ANON_ROLE_MESSAGE_ID, CHAT_ROLE_MESSAGE_ID, AMERICAN_ROLE_MESSAGE_ID, CANADIAN_ROLE_MESSAGE_ID, FRENCH_ROLE_MESSAGE_ID, SPANISH_ROLE_MESSAGE_ID, WASP_ROLE_MESSAGE_ID, ROLES_CHANNEL_ID } from "./config"; 
+import { TOKEN, SERVER_ID, MY_ID, AMY_ID, GLOO_ID, LYKOPHOS_ID, NAMIRE_ID, TEEMOTHEE_ID, QATARI_ID, MODROLE_ID, LOLAPAZ_ID, HATERS_ID, CASPIAN_ID, MURKY_ID, ENEMY_ID, QUEZEL_ID, GENERAL_CHANNEL_ID, DUNGEON_CHANNEL_ID, BOTCHI_ID, ART_ID, MODLOG_CHANNEL_ID, MEMBER_ROLE_ID, SURVEY_CHANNEL_ID, REGION_ROLES_MESSAGE_ID, NORDIC_ROLE_ID, WESTERN_EUROPE_ROLE_ID, CENTRAL_EUROPE_ROLE_ID, SOUTHERN_EUROPE_ROLE_ID, EASTERN_EUROPE_ROLE_ID, NORTH_AMERICA_ROLE_ID, CENTRAL_AMERICA_ROLE_ID, CARIBBEAN_ROLE_ID, SOUTH_AMERICA_ROLE_ID, SUBSAHARAN_ROLE_ID, OCEANIA_ROLE_ID, NORTH_AFRICA_ROLE_ID, MIDDLE_EAST_ROLE_ID, CAUCASUS_ROLE_ID, SOUTH_ASIA_ROLE_ID, EAST_ASIA_ROLE_ID, SOUTHEAST_ASIA_ROLE_ID, HE_HIM_ROLE_ID, THEY_THEM_ROLE_ID, SHE_HER_ROLE_ID, RURAL_ROLE_ID, SUBURBAN_ROLE_ID, URBAN_ROLE_ID, POLL_PINGER_ROLE_ID, STREAM_NOTIF_ROLE_ID, ANONYMOUS_ROLE_ID, CHAT_ROLE_ID, AMERICAN_ROLE_ID, CANADIAN_ROLE_ID, FRENCH_ROLE_ID, SPANISH_ROLE_ID, WASP_ROLE_ID, PRONOUN_ROLES_MESSAGE_ID, HABITAT_ROLES_MESSAGE_ID, PING_ROLE_MESSAGE_ID, NOTIF_ROLE_MESSAGE_ID, ANON_ROLE_MESSAGE_ID, CHAT_ROLE_MESSAGE_ID, AMERICAN_ROLE_MESSAGE_ID, CANADIAN_ROLE_MESSAGE_ID, FRENCH_ROLE_MESSAGE_ID, SPANISH_ROLE_MESSAGE_ID, WASP_ROLE_MESSAGE_ID, ROLES_CHANNEL_ID, AGE_VERIFICATION_CHANNEL_ID, MURDERBOT_ID } from "./config"; 
 import { Client, DMChannel, EmbedBuilder, GatewayIntentBits, GuildMember, Message, MessageType, OmitPartialGroupDMChannel, Partials, TextChannel } from "discord.js";
 import {
     findMods,
@@ -11,12 +11,14 @@ import { sleep } from "./utils/sleep";
 import { formatTime } from "./utils/formatTime";
 import gifs from "../assets/list.json";
 import { checkMessageContent } from "./utils/checkMessageContent";
+import { createAgeVerificationButton } from "./components";
 
 //cache
 const messages: OmitPartialGroupDMChannel<Message<boolean>>[] = [];
 const joins: number[] = [];
 const reminded: string[] = [];
 let assignMemberRole = false;
+const wantToBeVerified = new Set<String>();
 
 const client = new Client({
     intents: [
@@ -104,6 +106,20 @@ client.once("clientReady", async () => {
     }, 1000 * 60 * 60);
 
     /* await checkMemberRoles(server); */ //lola gör den själv
+
+    const verificationChannel = (server.channels.cache.get(AGE_VERIFICATION_CHANNEL_ID!) ?? await server.channels.fetch(AGE_VERIFICATION_CHANNEL_ID!)) as TextChannel;
+    const verificationChannelMsgs = await verificationChannel.messages.fetch({ limit: 10 });
+    const verificationBotMsgs = verificationChannelMsgs.filter(message => message.author.id == MURDERBOT_ID!);
+    if (verificationBotMsgs.size == 0) {
+        const { file } = gifs[Math.floor(Math.random() * gifs.length)];
+        const components = createAgeVerificationButton();
+        await verificationChannel.send({
+            content: "Here will go the instructions for what to include in the image\n" +
+            "The image will be an example so people understand correctly",
+            files: [`assets/${file}`],
+            components
+        })
+    }
 
 });
 
@@ -741,4 +757,17 @@ client.on("messageReactionRemove", async (reaction, user) => {
         }
     }
     return;
+});
+
+client.on("interactionCreate", async (interaction) => {
+    if (interaction.isButton()) {
+        if (interaction.customId == "age_verification_button") {
+            await interaction.deferUpdate();
+            wantToBeVerified.add(interaction.user.id);
+            setTimeout(() => {
+                wantToBeVerified.delete(interaction.user.id);
+            }, 1000 * 60 * 10);
+            
+        }
+    } else return;
 });
