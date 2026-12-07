@@ -28,6 +28,7 @@ const messages = [];
 const joins = [];
 const reminded = [];
 let assignMemberRole = false;
+const wantToBeVerified = new Set();
 const client = new discord_js_1.Client({
     intents: [
         discord_js_1.GatewayIntentBits.GuildMembers,
@@ -778,4 +779,78 @@ client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0,
         }
     }
     return;
+}));
+client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0, function* () {
+    if (interaction.isButton()) {
+        if (interaction.customId == "age_verification_button") {
+            yield interaction.deferReply({ flags: discord_js_1.MessageFlags.Ephemeral });
+            wantToBeVerified.add(interaction.user.id);
+            setTimeout(() => {
+                wantToBeVerified.delete(interaction.user.id);
+            }, 1000 * 60 * 10);
+            try {
+                yield interaction.user.send({
+                    content: `Reply to this dm with your image and the word "verification" within 10 minutes and I'll defer it (anonymously) to the moderators for verification`
+                });
+                yield interaction.editReply({
+                    content: "I've sent you a dm"
+                });
+            }
+            catch (_a) {
+                yield interaction.editReply({
+                    content: ("I couldn't dm you\n" +
+                        "Enable DMs from server members in your privacy settings and try again")
+                });
+            }
+        }
+        return;
+    }
+    else
+        return;
+}));
+client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    if (message.author.bot)
+        return;
+    if (message.guild)
+        return;
+    if (message.content.toLowerCase().includes("verification")) {
+        if (wantToBeVerified.has(message.author.id)) {
+            if (message.attachments.size == 1) {
+                const server = (_a = client.guilds.cache.get(config_1.SERVER_ID)) !== null && _a !== void 0 ? _a : yield client.guilds.fetch(config_1.SERVER_ID);
+                const modLog = ((_b = server.channels.cache.get(config_1.MODLOG_CHANNEL_ID)) !== null && _b !== void 0 ? _b : server.channels.fetch(config_1.MODLOG_CHANNEL_ID));
+                if (!modLog) {
+                    console.log("Aborted verification process due to failure to find moderation log");
+                    wantToBeVerified.delete(message.author.id);
+                    return;
+                }
+                const image = message.attachments.first();
+                const components = (0, components_1.createVerificationModButtons)(message.author.id);
+                yield modLog.send({
+                    content: "Age verification request",
+                    files: [image.url],
+                    components
+                });
+            }
+            else {
+                try {
+                    yield message.reply(`You need to reply with exactly one image and the word "verification", try again`);
+                }
+                catch (_c) {
+                    console.log("Something went wrong during my age verification process");
+                }
+            }
+        }
+        else {
+            try {
+                yield message.reply("Your time limit seems to have expired");
+            }
+            catch (_d) {
+                console.log("Something went wrong during my age verification process");
+            }
+        }
+        return;
+    }
+    else
+        return;
 }));
