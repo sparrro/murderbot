@@ -10,6 +10,7 @@ import moment from "moment-timezone";
 import { sleep } from "./utils/sleep";
 import { formatTime } from "./utils/formatTime";
 import gifs from "../assets/list.json";
+import { checkMessageContent } from "./utils/checkMessageContent";
 
 //cache
 const messages: OmitPartialGroupDMChannel<Message<boolean>>[] = [];
@@ -162,17 +163,32 @@ client.on("messageCreate", async (message) => {
 
     const latest = usersMsgs[usersMsgs.length - 1];
     const penultimate = usersMsgs[usersMsgs.length - 2];
+    const latestContent = await checkMessageContent(latest);
+    const penultimateContent = await checkMessageContent(penultimate);
 
     if (latest.createdTimestamp - penultimate.createdTimestamp < 500) {
         console.log(`Suspiciously fast message sent by ${message.author.displayName}; delay: ${latest.createdTimestamp - penultimate.createdTimestamp} milliseconds`);
-        if (latest.content.length > 10 && latest.content === penultimate.content) {
-            const member = message.guild?.members.cache.get(message.author.id);
+
+        const inviteRegex = /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9-]+/i;
+        if (latestContent === penultimateContent && (latestContent.length > 50 || inviteRegex.test(message.content))) {
+            const member = message.guild?.members.cache.get(message.author.id) ?? await message.guild?.members.fetch(message.author.id);
             if (!member) {
                 console.log("Failed to find " + message.author.displayName + " in order to kick them for spamming");
                 return;
             };
-            await kickUser(member, "Spam");
-            //konsultera lola om vad som bör ske
+            const modLog = (message.guild?.channels.cache.get(MODLOG_CHANNEL_ID!) ?? message.guild?.channels.fetch(MODLOG_CHANNEL_ID!)) as TextChannel;
+            await modLog.send(`Kicked <@${member.id}> (${member.displayName}, id ${member.id}) for spam`);
+            await latest.delete();
+            await penultimate.delete();
+            try {
+                await member.send(
+                    "You've been kicked from Lola Paz's server for spamming\n" +
+                    "You're free to rejoin, but if you lost control of your account, get 2-factor authentication before doing so"
+                )
+            } catch {
+                await modLog.send("Failed to dm them to get 2FA before rejoining");
+            }
+            await member.kick("Spam");
         };
     };
 

@@ -21,6 +21,7 @@ const generalWiper_1 = require("./utils/generalWiper");
 const moment_timezone_1 = __importDefault(require("moment-timezone"));
 const formatTime_1 = require("./utils/formatTime");
 const list_json_1 = __importDefault(require("../assets/list.json"));
+const checkMessageContent_1 = require("./utils/checkMessageContent");
 //cache
 const messages = [];
 const joins = [];
@@ -42,6 +43,7 @@ const client = new discord_js_1.Client({
     ]
 });
 client.once("clientReady", () => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
     console.log(`Logged in as ${client.user.tag}`);
     const server = client.guilds.cache.get(config_1.SERVER_ID);
     if (!server) {
@@ -79,8 +81,7 @@ client.once("clientReady", () => __awaiter(void 0, void 0, void 0, function* () 
         ;
     }
     ;
-    yield server.members.fetch();
-    const father = server.members.cache.get(config_1.MY_ID);
+    const father = (_a = server.members.cache.get(config_1.MY_ID)) !== null && _a !== void 0 ? _a : yield server.members.fetch(config_1.MY_ID);
     yield (father === null || father === void 0 ? void 0 : father.send("I'm online"));
     setTimeout(() => __awaiter(void 0, void 0, void 0, function* () {
         yield reminder_1.default.remindHer(server);
@@ -147,7 +148,7 @@ client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, functi
 }));
 //spam detector
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b, _c, _d, _e, _f;
     if (message.author.bot)
         return;
     messages.push(message);
@@ -157,17 +158,31 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
         return;
     const latest = usersMsgs[usersMsgs.length - 1];
     const penultimate = usersMsgs[usersMsgs.length - 2];
-    if (latest.createdTimestamp - penultimate.createdTimestamp < 500) {
+    const latestContent = yield (0, checkMessageContent_1.checkMessageContent)(latest);
+    const penultimateContent = yield (0, checkMessageContent_1.checkMessageContent)(penultimate);
+    if (latest.createdTimestamp - penultimate.createdTimestamp < 1000 * 60 * 60) {
         console.log(`Suspiciously fast message sent by ${message.author.displayName}; delay: ${latest.createdTimestamp - penultimate.createdTimestamp} milliseconds`);
-        if (latest.content.length > 10 && latest.content === penultimate.content) {
-            const member = (_a = message.guild) === null || _a === void 0 ? void 0 : _a.members.cache.get(message.author.id);
+        if (message.channel.id != config_1.MODLOG_CHANNEL_ID)
+            return;
+        const inviteRegex = /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord\.com\/invite)\/[a-zA-Z0-9-]+/i;
+        if ((latestContent.length > 15 && latestContent === penultimateContent) || inviteRegex.test(message.content)) {
+            const member = (_b = (_a = message.guild) === null || _a === void 0 ? void 0 : _a.members.cache.get(message.author.id)) !== null && _b !== void 0 ? _b : yield ((_c = message.guild) === null || _c === void 0 ? void 0 : _c.members.fetch(message.author.id));
             if (!member) {
                 console.log("Failed to find " + message.author.displayName + " in order to kick them for spamming");
                 return;
             }
             ;
-            yield (0, weapons_1.kickUser)(member, "Spam");
-            //konsultera lola om vad som bör ske
+            const modLog = ((_e = (_d = message.guild) === null || _d === void 0 ? void 0 : _d.channels.cache.get(config_1.MODLOG_CHANNEL_ID)) !== null && _e !== void 0 ? _e : (_f = message.guild) === null || _f === void 0 ? void 0 : _f.channels.fetch(config_1.MODLOG_CHANNEL_ID));
+            yield modLog.send(`Kicked <@${member.id}> (${member.displayName}, id ${member.id}) for spam`);
+            yield latest.delete();
+            yield penultimate.delete();
+            try {
+                yield member.send("Get 2-factor authentication before rejoining if you get your account back");
+            }
+            catch (_g) {
+                yield modLog.send("Failed to dm them to get 2FA before rejoining");
+            }
+            yield member.kick("Spam");
         }
         ;
     }
@@ -593,71 +608,71 @@ client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0,
         case config_1.REGION_ROLES_MESSAGE_ID: {
             switch (reaction.emoji.name) {
                 case "🫎": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.NORDIC_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.NORDIC_ROLE_ID));
                     break;
                 }
                 case "🏰": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.WESTERN_EUROPE_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.WESTERN_EUROPE_ROLE_ID));
                     break;
                 }
                 case "🍺": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CENTRAL_EUROPE_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CENTRAL_EUROPE_ROLE_ID));
                     break;
                 }
                 case "🏛️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SOUTHERN_EUROPE_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SOUTHERN_EUROPE_ROLE_ID));
                     break;
                 }
                 case "🪆": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.EASTERN_EUROPE_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.EASTERN_EUROPE_ROLE_ID));
                     break;
                 }
                 case "🍁": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.NORTH_AMERICA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.NORTH_AMERICA_ROLE_ID));
                     break;
                 }
                 case "🌴": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CENTRAL_AMERICA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CENTRAL_AMERICA_ROLE_ID));
                     break;
                 }
                 case "🏖️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CARIBBEAN_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CARIBBEAN_ROLE_ID));
                     break;
                 }
                 case "🦙": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SOUTH_AMERICA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SOUTH_AMERICA_ROLE_ID));
                     break;
                 }
                 case "🦁": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SUBSAHARAN_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SUBSAHARAN_ROLE_ID));
                     break;
                 }
                 case "🦘": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.OCEANIA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.OCEANIA_ROLE_ID));
                     break;
                 }
                 case "🏜️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.NORTH_AFRICA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.NORTH_AFRICA_ROLE_ID));
                     break;
                 }
                 case "🐫": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.MIDDLE_EAST_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.MIDDLE_EAST_ROLE_ID));
                     break;
                 }
                 case "🏔️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CAUCASUS_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CAUCASUS_ROLE_ID));
                     break;
                 }
                 case "🐅": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SOUTH_ASIA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SOUTH_ASIA_ROLE_ID));
                     break;
                 }
                 case "🐉": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.EAST_ASIA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.EAST_ASIA_ROLE_ID));
                     break;
                 }
                 case "🐘": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SOUTHEAST_ASIA_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SOUTHEAST_ASIA_ROLE_ID));
                     break;
                 }
             }
@@ -665,15 +680,15 @@ client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0,
         case config_1.PRONOUN_ROLES_MESSAGE_ID: {
             switch (reaction.emoji.name) {
                 case "♂️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.HE_HIM_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.HE_HIM_ROLE_ID));
                     break;
                 }
                 case "⚧": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.THEY_THEM_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.THEY_THEM_ROLE_ID));
                     break;
                 }
                 case "♀️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SHE_HER_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SHE_HER_ROLE_ID));
                     break;
                 }
             }
@@ -681,64 +696,64 @@ client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0,
         case config_1.HABITAT_ROLES_MESSAGE_ID: {
             switch (reaction.emoji.name) {
                 case "🏞️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.RURAL_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.RURAL_ROLE_ID));
                     break;
                 }
                 case "🏘️": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SUBURBAN_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SUBURBAN_ROLE_ID));
                     break;
                 }
                 case "🌆": {
-                    yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.URBAN_ROLE_ID));
+                    yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.URBAN_ROLE_ID));
                     break;
                 }
             }
         }
         case config_1.PING_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🔔") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.POLL_PINGER_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.POLL_PINGER_ROLE_ID));
             }
             break;
         }
         case config_1.NOTIF_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🍑") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.STREAM_NOTIF_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.STREAM_NOTIF_ROLE_ID));
             }
             break;
         }
         case config_1.ANON_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "💀") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.ANONYMOUS_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.ANONYMOUS_ROLE_ID));
             }
             break;
         }
         case config_1.CHAT_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "📣") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CHAT_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CHAT_ROLE_ID));
             }
             break;
         }
         case config_1.AMERICAN_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🦅") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.AMERICAN_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.AMERICAN_ROLE_ID));
             }
             break;
         }
         case config_1.CANADIAN_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🇨🇦") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.CANADIAN_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.CANADIAN_ROLE_ID));
             }
             break;
         }
         case config_1.FRENCH_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🍾") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.FRENCH_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.FRENCH_ROLE_ID));
             }
             break;
         }
         case config_1.SPANISH_ROLE_MESSAGE_ID: {
             if (reaction.emoji.name == "🍷") {
-                yield (member === null || member === void 0 ? void 0 : member.roles.add(config_1.SPANISH_ROLE_ID));
+                yield (member === null || member === void 0 ? void 0 : member.roles.remove(config_1.SPANISH_ROLE_ID));
             }
             break;
         }
