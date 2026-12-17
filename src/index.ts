@@ -1,4 +1,4 @@
-import { TOKEN, SERVER_ID, MY_ID, AMY_ID, GLOO_ID, LYKOPHOS_ID, NAMIRE_ID, TEEMOTHEE_ID, QATARI_ID, MODROLE_ID, LOLAPAZ_ID, HATERS_ID, CASPIAN_ID, MURKY_ID, ENEMY_ID, QUEZEL_ID, GENERAL_CHANNEL_ID, DUNGEON_CHANNEL_ID, BOTCHI_ID, ART_ID, MODLOG_CHANNEL_ID, MEMBER_ROLE_ID, SURVEY_CHANNEL_ID, REGION_ROLES_MESSAGE_ID, NORDIC_ROLE_ID, WESTERN_EUROPE_ROLE_ID, CENTRAL_EUROPE_ROLE_ID, SOUTHERN_EUROPE_ROLE_ID, EASTERN_EUROPE_ROLE_ID, NORTH_AMERICA_ROLE_ID, CENTRAL_AMERICA_ROLE_ID, CARIBBEAN_ROLE_ID, SOUTH_AMERICA_ROLE_ID, SUBSAHARAN_ROLE_ID, OCEANIA_ROLE_ID, NORTH_AFRICA_ROLE_ID, MIDDLE_EAST_ROLE_ID, CAUCASUS_ROLE_ID, SOUTH_ASIA_ROLE_ID, EAST_ASIA_ROLE_ID, SOUTHEAST_ASIA_ROLE_ID, HE_HIM_ROLE_ID, THEY_THEM_ROLE_ID, SHE_HER_ROLE_ID, RURAL_ROLE_ID, SUBURBAN_ROLE_ID, URBAN_ROLE_ID, POLL_PINGER_ROLE_ID, STREAM_NOTIF_ROLE_ID, ANONYMOUS_ROLE_ID, CHAT_ROLE_ID, AMERICAN_ROLE_ID, CANADIAN_ROLE_ID, FRENCH_ROLE_ID, SPANISH_ROLE_ID, WASP_ROLE_ID, PRONOUN_ROLES_MESSAGE_ID, HABITAT_ROLES_MESSAGE_ID, PING_ROLE_MESSAGE_ID, NOTIF_ROLE_MESSAGE_ID, ANON_ROLE_MESSAGE_ID, CHAT_ROLE_MESSAGE_ID, AMERICAN_ROLE_MESSAGE_ID, CANADIAN_ROLE_MESSAGE_ID, FRENCH_ROLE_MESSAGE_ID, SPANISH_ROLE_MESSAGE_ID, WASP_ROLE_MESSAGE_ID, ROLES_CHANNEL_ID, AGE_VERIFICATION_CHANNEL_ID, MURDERBOT_ID } from "./config"; 
+import { TOKEN, SERVER_ID, MY_ID, AMY_ID, GLOO_ID, LYKOPHOS_ID, NAMIRE_ID, TEEMOTHEE_ID, QATARI_ID, MODROLE_ID, LOLAPAZ_ID, HATERS_ID, CASPIAN_ID, MURKY_ID, ENEMY_ID, QUEZEL_ID, GENERAL_CHANNEL_ID, DUNGEON_CHANNEL_ID, BOTCHI_ID, ART_ID, MODLOG_CHANNEL_ID, MEMBER_ROLE_ID, SURVEY_CHANNEL_ID, REGION_ROLES_MESSAGE_ID, NORDIC_ROLE_ID, WESTERN_EUROPE_ROLE_ID, CENTRAL_EUROPE_ROLE_ID, SOUTHERN_EUROPE_ROLE_ID, EASTERN_EUROPE_ROLE_ID, NORTH_AMERICA_ROLE_ID, CENTRAL_AMERICA_ROLE_ID, CARIBBEAN_ROLE_ID, SOUTH_AMERICA_ROLE_ID, SUBSAHARAN_ROLE_ID, OCEANIA_ROLE_ID, NORTH_AFRICA_ROLE_ID, MIDDLE_EAST_ROLE_ID, CAUCASUS_ROLE_ID, SOUTH_ASIA_ROLE_ID, EAST_ASIA_ROLE_ID, SOUTHEAST_ASIA_ROLE_ID, HE_HIM_ROLE_ID, THEY_THEM_ROLE_ID, SHE_HER_ROLE_ID, RURAL_ROLE_ID, SUBURBAN_ROLE_ID, URBAN_ROLE_ID, POLL_PINGER_ROLE_ID, STREAM_NOTIF_ROLE_ID, ANONYMOUS_ROLE_ID, CHAT_ROLE_ID, AMERICAN_ROLE_ID, CANADIAN_ROLE_ID, FRENCH_ROLE_ID, SPANISH_ROLE_ID, WASP_ROLE_ID, PRONOUN_ROLES_MESSAGE_ID, HABITAT_ROLES_MESSAGE_ID, PING_ROLE_MESSAGE_ID, NOTIF_ROLE_MESSAGE_ID, ANON_ROLE_MESSAGE_ID, CHAT_ROLE_MESSAGE_ID, AMERICAN_ROLE_MESSAGE_ID, CANADIAN_ROLE_MESSAGE_ID, FRENCH_ROLE_MESSAGE_ID, SPANISH_ROLE_MESSAGE_ID, WASP_ROLE_MESSAGE_ID, ROLES_CHANNEL_ID, AGE_VERIFICATION_CHANNEL_ID, MURDERBOT_ID, AGE_VERIFIED_ROLE_ID } from "./config"; 
 import { Client, DMChannel, EmbedBuilder, GatewayIntentBits, GuildMember, Message, MessageFlags, MessageType, OmitPartialGroupDMChannel, Partials, TextChannel } from "discord.js";
 import {
     findMods,
@@ -803,7 +803,7 @@ client.on("messageCreate", async (message) => {
                 const image = message.attachments.first();
                 const components = createVerificationModButtons(message.author.id);
                 await modLog.send({
-                    content: "Age verification request",
+                    content: `Age verification request <@${MY_ID}> <@${LOLAPAZ_ID}>`,
                     files: [image!.url],
                     components
                 });
@@ -827,4 +827,83 @@ client.on("messageCreate", async (message) => {
         }
         return;
     } else return; 
+});
+
+client.on("interactionCreate", async (interaction) => {
+
+    if (interaction.user.bot) return;
+    if (!interaction.isButton()) return;
+    if (!interaction.customId.startsWith("age_")) return;
+    await interaction.deferUpdate();
+
+    const server = client.guilds.cache.get(SERVER_ID!) ?? await client.guilds.fetch(SERVER_ID!);
+    const modLog = (server.channels.cache.get(MODLOG_CHANNEL_ID!) ?? await server.channels.fetch(MODLOG_CHANNEL_ID!)) as TextChannel;
+    if (!modLog) {
+        console.log("Failed to find moderation log");
+        return;
+    }
+
+    if (interaction.customId.startsWith("age_approve_")) {
+        const userId = interaction.customId.slice(12);
+        const member = server.members.cache.get(userId) ?? await server.members.fetch(userId);
+        if (member) {
+            await member.roles.add(AGE_VERIFIED_ROLE_ID);
+            await interaction.message.edit({
+                content: `Approved by ${interaction.user.displayName}`,
+                files: [],
+                components: []
+            })
+            try {
+                await member.send("Your age verification request has been approved");
+            } catch {
+                console.log("Failed to dm someone about age verification approval");
+            }
+        } else {
+            await modLog.send("I couldn't find them in the server anymore to assign the role");
+        }
+    }
+
+    if (interaction.customId.startsWith("age_wrong_format_")) {
+        const userId = interaction.customId.slice(17);
+        const member = server.members.cache.get(userId) ?? await server.members.fetch(userId);
+        if (member) {
+            try {
+                await member.send("Your age verification was rejected for not being the correct format") //kanske skicka instruktioner
+                await interaction.message.edit({
+                    content: `Rejected by ${interaction.user.displayName}`,
+                    files: [],
+                    components: []
+                })
+            } catch {
+                await interaction.message.reply("Failed to dm them")
+            }
+        } else {
+            await interaction.message.reply("I couldn't find them in the server to dm them");
+        }
+    }
+
+    if (interaction.customId.startsWith("age_underage_")) {
+        const userId = interaction.customId.slice(13);
+        const member = server.members.cache.get(userId) ?? await server.members.fetch(userId);
+        if (member) {
+            try {
+                await member.send("You've been banned for being underage");
+            } catch {
+                await interaction.message.reply("Failed to dm them");
+            }
+        } else {
+            await interaction.message.reply("I couldn't find them in the server to dm them");
+        }
+        await member.ban({
+            reason: "Underage"
+        });
+        await interaction.message.edit({
+            content: `Rejected by ${interaction.user.displayName}; banned for being underage`,
+            files: [],
+            components: []
+        });
+    }
+
+    return;
+
 });
