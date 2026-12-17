@@ -12,6 +12,7 @@ import { formatTime } from "./utils/formatTime";
 import gifs from "../assets/list.json";
 import { checkMessageContent } from "./utils/checkMessageContent";
 import { createAgeVerificationButton, createVerificationModButtons } from "./components";
+import { isChud } from "./utils/chuds";
 
 //cache
 const messages: OmitPartialGroupDMChannel<Message<boolean>>[] = [];
@@ -210,19 +211,6 @@ client.on("messageCreate", async (message) => {
 
 });
 
-client.on("messageCreate", (message) => {
-    if (message.guild) return;
-    if (!(message.author.id == AMY_ID || message.author.id == LOLAPAZ_ID)) return;
-    if (message.content.toLowerCase() === "stop") {
-        message.reply(`Oki I'll stop. If you ever want me to start again, just dm me "start"`);
-        reminder.stopBothering();
-    };
-    if (message.content.toLowerCase() === "start") {
-        message.reply("Oki I'll start again");
-        reminder.startAgain(client);
-    };
-});
-
 client.on("messageCreate", async (message) => {
     if (message.guild) return;
     if (message.author.id != MY_ID) return;
@@ -278,25 +266,14 @@ client.on("messageCreate", async (message) => {
     };
 });
 
-let keepAnEyeOnHer = false;
-
-client.on("messageCreate", async (message) => {
-    if (message.author.id != MY_ID) return;
-    if (message.content.toLowerCase().includes("toggle surveillance")) {
-        keepAnEyeOnHer = !keepAnEyeOnHer;
-        const server = client.guilds.cache.get(SERVER_ID!);
-        const father = server?.members.cache.get(MY_ID!);
-        await father?.send(keepAnEyeOnHer ? "I'll keep an eye on her" : "I'll leave her be for now");
-    };
-});
-
-client.on("messageReactionAdd", async (reaction) => {
+//no longer needed
+/* client.on("messageReactionAdd", async (reaction) => {
     if (reaction.users.cache.get(ENEMY_ID!)) {
         const server = client.guilds.cache.get(SERVER_ID!);
         const father = server?.members.cache.get(MY_ID!);
         await father?.send(`The enemy just reacted to "${reaction.message}" by ${reaction.message.author?.displayName} with ${reaction.emoji}`)
     };
-});
+}); */
 
 client.on("messageCreate", async (message) => {
     if (message.author.id != LOLAPAZ_ID) return;
@@ -408,7 +385,8 @@ client.on("guildMemberAdd", async (member ) => {
     return;
 });
 
-client.on("messageCreate", async (message) => {
+//automatic member approval toggler - merged into single toggle event listener
+/* client.on("messageCreate", async (message) => {
     if (message.guild) return;
     if (message.author.id != MY_ID && message.author.id != LOLAPAZ_ID && message.author.id != AMY_ID) return;
     if (message.content.toLowerCase().includes("member role")) {
@@ -423,7 +401,7 @@ client.on("messageCreate", async (message) => {
             console.log(`Couldn't dm ${message.author.displayName} about member role assignment`);
         }
     }
-});
+}); */
 
 client.on("messageReactionAdd", async (reaction, user) => {
     if (reaction.message.channelId != ROLES_CHANNEL_ID) return;
@@ -906,4 +884,60 @@ client.on("interactionCreate", async (interaction) => {
 
     return;
 
+});
+
+//chud detector activation toggle - move all toggles into the same one to save memory
+let chudGenocide = false;
+let keepAnEyeOnHer = false;
+
+client.on("messageCreate", async (message) => {
+    if (message.guild) return;
+    if (message.author.id != MY_ID && message.author.id != LOLAPAZ_ID && message.author.id != AMY_ID) return;
+    if (message.content.toLowerCase().includes("chud")) {
+        chudGenocide = !chudGenocide;
+        try {
+            if (chudGenocide) {
+                await message.author.send("Understood, I'll ban any chuds who show up");
+            } else {
+                await message.author.send("Understood, I'll leave any chuds that show up be for now");
+            }
+        } catch {
+            console.log("Couldn't dm you or her about the chud genocide toggle");
+        }
+    }
+    if (message.content.toLowerCase().includes("member role")) {
+        assignMemberRole = !assignMemberRole;
+        try {
+            if (assignMemberRole) {
+                await message.author.send("Understood, I'll assign the member role to new members");
+            } else {
+                await message.author.send("Understood, I'll stop assigning the member role to new members");
+            }
+        } catch {
+            console.log(`Couldn't dm ${message.author.displayName} about member role assignment`);
+        }
+    }
+    if (message.content.toLowerCase().includes("toggle surveillance") && message.author.id == MY_ID) {
+        keepAnEyeOnHer = !keepAnEyeOnHer;
+        await message.author.send(keepAnEyeOnHer ? "I'll keep an eye on her" : "I'll leave her be for now");
+    };
+    if (message.content.toLowerCase() === "stop") {
+        message.reply(`Oki I'll stop. If you ever want me to start again, just dm me "start"`);
+        reminder.stopBothering();
+    };
+    if (message.content.toLowerCase() === "start") {
+        message.reply("Oki I'll start again");
+        reminder.startAgain(client);
+    };
+    return;
+});
+
+//chud detector
+client.on("guildMemberAdd", async (member) => {
+    if (!chudGenocide) return;
+    if (isChud(member.id)) {
+        await member.ban({
+            reason: "Preemptive ban of chud server member"
+        });
+    }
 });

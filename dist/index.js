@@ -23,6 +23,7 @@ const formatTime_1 = require("./utils/formatTime");
 const list_json_1 = __importDefault(require("../assets/list.json"));
 const checkMessageContent_1 = require("./utils/checkMessageContent");
 const components_1 = require("./components");
+const chuds_1 = require("./utils/chuds");
 //cache
 const messages = [];
 const joins = [];
@@ -202,22 +203,6 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     ;
 }));
-client.on("messageCreate", (message) => {
-    if (message.guild)
-        return;
-    if (!(message.author.id == config_1.AMY_ID || message.author.id == config_1.LOLAPAZ_ID))
-        return;
-    if (message.content.toLowerCase() === "stop") {
-        message.reply(`Oki I'll stop. If you ever want me to start again, just dm me "start"`);
-        reminder_1.default.stopBothering();
-    }
-    ;
-    if (message.content.toLowerCase() === "start") {
-        message.reply("Oki I'll start again");
-        reminder_1.default.startAgain(client);
-    }
-    ;
-});
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.guild)
         return;
@@ -289,27 +274,14 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     ;
 }));
-let keepAnEyeOnHer = false;
-client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
-    if (message.author.id != config_1.MY_ID)
-        return;
-    if (message.content.toLowerCase().includes("toggle surveillance")) {
-        keepAnEyeOnHer = !keepAnEyeOnHer;
-        const server = client.guilds.cache.get(config_1.SERVER_ID);
-        const father = server === null || server === void 0 ? void 0 : server.members.cache.get(config_1.MY_ID);
-        yield (father === null || father === void 0 ? void 0 : father.send(keepAnEyeOnHer ? "I'll keep an eye on her" : "I'll leave her be for now"));
-    }
-    ;
-}));
-client.on("messageReactionAdd", (reaction) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
-    if (reaction.users.cache.get(config_1.ENEMY_ID)) {
-        const server = client.guilds.cache.get(config_1.SERVER_ID);
-        const father = server === null || server === void 0 ? void 0 : server.members.cache.get(config_1.MY_ID);
-        yield (father === null || father === void 0 ? void 0 : father.send(`The enemy just reacted to "${reaction.message}" by ${(_a = reaction.message.author) === null || _a === void 0 ? void 0 : _a.displayName} with ${reaction.emoji}`));
-    }
-    ;
-}));
+//no longer needed
+/* client.on("messageReactionAdd", async (reaction) => {
+    if (reaction.users.cache.get(ENEMY_ID!)) {
+        const server = client.guilds.cache.get(SERVER_ID!);
+        const father = server?.members.cache.get(MY_ID!);
+        await father?.send(`The enemy just reacted to "${reaction.message}" by ${reaction.message.author?.displayName} with ${reaction.emoji}`)
+    };
+}); */
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.author.id != config_1.LOLAPAZ_ID)
         return;
@@ -424,26 +396,23 @@ client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, functi
     ;
     return;
 }));
-client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
-    if (message.guild)
-        return;
-    if (message.author.id != config_1.MY_ID && message.author.id != config_1.LOLAPAZ_ID && message.author.id != config_1.AMY_ID)
-        return;
+//automatic member approval toggler - merged into single toggle event listener
+/* client.on("messageCreate", async (message) => {
+    if (message.guild) return;
+    if (message.author.id != MY_ID && message.author.id != LOLAPAZ_ID && message.author.id != AMY_ID) return;
     if (message.content.toLowerCase().includes("member role")) {
         assignMemberRole = !assignMemberRole;
         try {
             if (assignMemberRole) {
-                yield message.author.send("Understood, I'll assign the member role to new members");
+                await message.author.send("Understood, I'll assign the member role to new members");
+            } else {
+                await message.author.send("Understood, I'll stop assigning the member role to new members");
             }
-            else {
-                yield message.author.send("Understood, I'll stop assigning the member role to new members");
-            }
-        }
-        catch (_a) {
+        } catch {
             console.log(`Couldn't dm ${message.author.displayName} about member role assignment`);
         }
     }
-}));
+}); */
 client.on("messageReactionAdd", (reaction, user) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     if (reaction.message.channelId != config_1.ROLES_CHANNEL_ID)
@@ -827,7 +796,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
                 const image = message.attachments.first();
                 const components = (0, components_1.createVerificationModButtons)(message.author.id);
                 yield modLog.send({
-                    content: "Age verification request",
+                    content: `Age verification request <@${config_1.MY_ID}> <@${config_1.LOLAPAZ_ID}>`,
                     files: [image.url],
                     components
                 });
@@ -853,4 +822,148 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     else
         return;
+}));
+client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b, _c, _d, _e;
+    if (interaction.user.bot)
+        return;
+    if (!interaction.isButton())
+        return;
+    if (!interaction.customId.startsWith("age_"))
+        return;
+    yield interaction.deferUpdate();
+    const server = (_a = client.guilds.cache.get(config_1.SERVER_ID)) !== null && _a !== void 0 ? _a : yield client.guilds.fetch(config_1.SERVER_ID);
+    const modLog = ((_b = server.channels.cache.get(config_1.MODLOG_CHANNEL_ID)) !== null && _b !== void 0 ? _b : yield server.channels.fetch(config_1.MODLOG_CHANNEL_ID));
+    if (!modLog) {
+        console.log("Failed to find moderation log");
+        return;
+    }
+    if (interaction.customId.startsWith("age_approve_")) {
+        const userId = interaction.customId.slice(12);
+        const member = (_c = server.members.cache.get(userId)) !== null && _c !== void 0 ? _c : yield server.members.fetch(userId);
+        if (member) {
+            yield member.roles.add(config_1.AGE_VERIFIED_ROLE_ID);
+            yield interaction.message.edit({
+                content: `Approved by ${interaction.user.displayName}`,
+                files: [],
+                components: []
+            });
+            try {
+                yield member.send("Your age verification request has been approved");
+            }
+            catch (_f) {
+                console.log("Failed to dm someone about age verification approval");
+            }
+        }
+        else {
+            yield modLog.send("I couldn't find them in the server anymore to assign the role");
+        }
+    }
+    if (interaction.customId.startsWith("age_wrong_format_")) {
+        const userId = interaction.customId.slice(17);
+        const member = (_d = server.members.cache.get(userId)) !== null && _d !== void 0 ? _d : yield server.members.fetch(userId);
+        if (member) {
+            try {
+                yield member.send("Your age verification was rejected for not being the correct format"); //kanske skicka instruktioner
+                yield interaction.message.edit({
+                    content: `Rejected by ${interaction.user.displayName}`,
+                    files: [],
+                    components: []
+                });
+            }
+            catch (_g) {
+                yield interaction.message.reply("Failed to dm them");
+            }
+        }
+        else {
+            yield interaction.message.reply("I couldn't find them in the server to dm them");
+        }
+    }
+    if (interaction.customId.startsWith("age_underage_")) {
+        const userId = interaction.customId.slice(13);
+        const member = (_e = server.members.cache.get(userId)) !== null && _e !== void 0 ? _e : yield server.members.fetch(userId);
+        if (member) {
+            try {
+                yield member.send("You've been banned for being underage");
+            }
+            catch (_h) {
+                yield interaction.message.reply("Failed to dm them");
+            }
+        }
+        else {
+            yield interaction.message.reply("I couldn't find them in the server to dm them");
+        }
+        yield member.ban({
+            reason: "Underage"
+        });
+        yield interaction.message.edit({
+            content: `Rejected by ${interaction.user.displayName}; banned for being underage`,
+            files: [],
+            components: []
+        });
+    }
+    return;
+}));
+//chud detector activation toggle - move all toggles into the same one to save memory
+let chudGenocide = false;
+let keepAnEyeOnHer = false;
+client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
+    if (message.guild)
+        return;
+    if (message.author.id != config_1.MY_ID && message.author.id != config_1.LOLAPAZ_ID && message.author.id != config_1.AMY_ID)
+        return;
+    if (message.content.toLowerCase().includes("chud")) {
+        chudGenocide = !chudGenocide;
+        try {
+            if (chudGenocide) {
+                yield message.author.send("Understood, I'll ban any chuds who show up");
+            }
+            else {
+                yield message.author.send("Understood, I'll leave any chuds that show up be for now");
+            }
+        }
+        catch (_a) {
+            console.log("Couldn't dm you or her about the chud genocide toggle");
+        }
+    }
+    if (message.content.toLowerCase().includes("member role")) {
+        assignMemberRole = !assignMemberRole;
+        try {
+            if (assignMemberRole) {
+                yield message.author.send("Understood, I'll assign the member role to new members");
+            }
+            else {
+                yield message.author.send("Understood, I'll stop assigning the member role to new members");
+            }
+        }
+        catch (_b) {
+            console.log(`Couldn't dm ${message.author.displayName} about member role assignment`);
+        }
+    }
+    if (message.content.toLowerCase().includes("toggle surveillance") && message.author.id == config_1.MY_ID) {
+        keepAnEyeOnHer = !keepAnEyeOnHer;
+        yield message.author.send(keepAnEyeOnHer ? "I'll keep an eye on her" : "I'll leave her be for now");
+    }
+    ;
+    if (message.content.toLowerCase() === "stop") {
+        message.reply(`Oki I'll stop. If you ever want me to start again, just dm me "start"`);
+        reminder_1.default.stopBothering();
+    }
+    ;
+    if (message.content.toLowerCase() === "start") {
+        message.reply("Oki I'll start again");
+        reminder_1.default.startAgain(client);
+    }
+    ;
+    return;
+}));
+//chud detector
+client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!chudGenocide)
+        return;
+    if ((0, chuds_1.isChud)(member.id)) {
+        yield member.ban({
+            reason: "Preemptive ban of chud server member"
+        });
+    }
 }));
