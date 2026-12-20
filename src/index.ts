@@ -117,8 +117,12 @@ client.once("clientReady", async () => {
         const { file } = gifs[Math.floor(Math.random() * gifs.length)];
         const components = createAgeVerificationButton();
         await verificationChannel.send({
-            content: "Here will go the instructions for what to include in the image\n" +
-            "The image will be an example so people understand correctly",
+            content: "To get your age verified you will need an image containing the following:\n" +
+            "1. Your face clearly visible\n" +
+            `2. A handwritten note with today's date and the phrase "Hello Lola"\n` +
+            "3. Your id card with your picture and birth year visible (anything else may be blurred out)\n" +
+            "Your image will be manually verified by the moderators but they will not be able to see which Discord account it's tied to\n" +
+            "Once you click the verification button you will have a 10-minute window to send your image, so I recommend getting it ready beforehand",
             files: [`assets/${file}`],
             components
         })
