@@ -24,12 +24,14 @@ const list_json_1 = __importDefault(require("../assets/list.json"));
 const checkMessageContent_1 = require("./utils/checkMessageContent");
 const components_1 = require("./components");
 const chuds_1 = require("./utils/chuds");
+const randomString_1 = require("./utils/randomString");
 //cache
 const messages = [];
 const joins = [];
 const reminded = [];
 let assignMemberRole = false;
 const wantToBeVerified = new Set();
+const wrongFormats = new Map();
 const client = new discord_js_1.Client({
     intents: [
         discord_js_1.GatewayIntentBits.GuildMembers,
@@ -203,6 +205,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     ;
 }));
+//mod demoter
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.guild)
         return;
@@ -250,6 +253,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     ;
 }));
+//autokicking the enemy if she posts something - no longer needed
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.author.id == config_1.ENEMY_ID) {
         console.log("The enemy just posted");
@@ -274,7 +278,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     }
     ;
 }));
-//no longer needed
+//logging the enemy's reacts - no longer needed
 /* client.on("messageReactionAdd", async (reaction) => {
     if (reaction.users.cache.get(ENEMY_ID!)) {
         const server = client.guilds.cache.get(SERVER_ID!);
@@ -282,6 +286,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
         await father?.send(`The enemy just reacted to "${reaction.message}" by ${reaction.message.author?.displayName} with ${reaction.emoji}`)
     };
 }); */
+//spying on her
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.author.id != config_1.LOLAPAZ_ID)
         return;
@@ -293,6 +298,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
         content: message.content
     }));
 }));
+//member leaving logger
 client.on("guildMemberRemove", (leaver) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     const server = client.guilds.cache.get(config_1.SERVER_ID);
@@ -307,6 +313,7 @@ client.on("guildMemberRemove", (leaver) => __awaiter(void 0, void 0, void 0, fun
     const timeSpent = (0, formatTime_1.formatTime)(difference);
     yield modLog.send(`<@${leaver.user.id}> (${leaver.user.displayName}, id ${leaver.user.id}) left\nThey joined at ${date} (here for ${timeSpent})`);
 }));
+//deleting bochi's dungeon spam
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.author.id != config_1.BOTCHI_ID)
         return;
@@ -316,6 +323,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     console.log("Shut up Bocchi I'm gonna fuck you in the ass with my sheet metal cock");
     return;
 }));
+//reminding her not to user her private account
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     if (message.author.id != config_1.AMY_ID)
         return;
@@ -324,38 +332,13 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     yield message.delete();
     yield message.author.send("You're on your private account dummy!");
 }));
-/* client.on("messageCreate", async (message) => { //get rid of this and just do the on join individual ones
-    if (message.guild) return;
-    if (message.author.id != LOLAPAZ_ID && message.author.id != AMY_ID && message.author.id != MY_ID) return;
-    if (!message.content.toLowerCase().includes("member role")) return;
-    const reply = await message.author.send("Order received, I'll set to work reminding them...");
-    let remindees = 0;
-    const server = client.guilds.cache.get(SERVER_ID!);
-    const members = await server?.members.fetch();
-    if (!members) {
-        console.log("Couldn't get member list");
-        return;
+//qatari ban - redundant
+/* client.on("guildMemberAdd", async (member) => {
+    if (member.id === QATARI_ID) {
+        await banUser(member, "You're not welcome back unless you apologise to Lola first");
     };
-    for (const [, member] of members) {
-        if (!member.roles.cache.has(MEMBER_ROLE_ID!) && !reminded.includes(member.id)) {
-            try {
-                await member.send("Hello there! I'm the head of security for Lola Paz's server\nI just wanted to let you know there's a lot more to the server than you can see upon joining\nYou can gain access to the rest of it by going to the 『♡』survey『♡』channel and answering some of the surveys to get the member role");
-                reminded.push(member.id);
-                remindees++;
-            } catch {
-                console.log(`Could not dm ${member.displayName}`);
-            };
-        };
-    };
-    await reply.edit(`Order received, I'll set to work reminding them...\nSent reminders to ${remindees} people\nAll done`);
-    return;
 }); */
-client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, function* () {
-    if (member.id === config_1.QATARI_ID) {
-        yield (0, weapons_1.banUser)(member, "You're not welcome back unless you apologise to Lola first");
-    }
-    ;
-}));
+//new member welcome
 client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, function* () {
     const server = client.guilds.cache.get(config_1.SERVER_ID);
     yield server.channels.fetch();
@@ -413,6 +396,7 @@ client.on("guildMemberAdd", (member) => __awaiter(void 0, void 0, void 0, functi
         }
     }
 }); */
+//role assignment
 client.on("messageReactionAdd", (reaction, user) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     if (reaction.message.channelId != config_1.ROLES_CHANNEL_ID)
@@ -581,6 +565,7 @@ client.on("messageReactionAdd", (reaction, user) => __awaiter(void 0, void 0, vo
     }
     return;
 }));
+//role removal
 client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     if (reaction.message.channelId != config_1.ROLES_CHANNEL_ID)
@@ -749,9 +734,10 @@ client.on("messageReactionRemove", (reaction, user) => __awaiter(void 0, void 0,
     }
     return;
 }));
+//age verification process start
 client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0, function* () {
     if (interaction.isButton()) {
-        if (interaction.customId == "age_verification_button") {
+        if (interaction.customId == "start_age_verification_button") {
             yield interaction.deferReply({ flags: discord_js_1.MessageFlags.Ephemeral });
             wantToBeVerified.add(interaction.user.id);
             setTimeout(() => {
@@ -777,6 +763,7 @@ client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0
     else
         return;
 }));
+//age verification submission
 client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b;
     if (message.author.bot)
@@ -799,6 +786,9 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
                     content: `Age verification request <@${config_1.MY_ID}> <@${config_1.LOLAPAZ_ID}>`,
                     files: [image.url],
                     components
+                });
+                yield message.reply({
+                    content: "Your submission has been deferred to the moderators"
                 });
             }
             else {
@@ -823,6 +813,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
     else
         return;
 }));
+//age verification approval or rejection
 client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c, _d, _e;
     if (interaction.user.bot)
@@ -862,22 +853,20 @@ client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0
     if (interaction.customId.startsWith("age_wrong_format_")) {
         const userId = interaction.customId.slice(17);
         const member = (_d = server.members.cache.get(userId)) !== null && _d !== void 0 ? _d : yield server.members.fetch(userId);
-        if (member) {
-            try {
-                yield member.send("Your age verification was rejected for not being the correct format"); //kanske skicka instruktioner
-                yield interaction.message.edit({
-                    content: `Rejected by ${interaction.user.displayName}`,
-                    files: [],
-                    components: []
-                });
-            }
-            catch (_g) {
-                yield interaction.message.reply("Failed to dm them");
-            }
+        if (!member) {
+            yield interaction.message.edit({
+                content: "They seem to have left the server",
+                files: [],
+                components: []
+            });
+            return;
         }
-        else {
-            yield interaction.message.reply("I couldn't find them in the server to dm them");
-        }
+        const keyString = (0, randomString_1.randomString)(5);
+        wrongFormats.set(keyString, userId);
+        yield interaction.message.reply({
+            content: `Reply to this message with the code ${keyString} followed by what's wrong with the submitted image and I'll dm it to them\n` +
+                `Example reply: "${keyString} You need to include your id card with your birthdate and picture visible"`
+        });
     }
     if (interaction.customId.startsWith("age_underage_")) {
         const userId = interaction.customId.slice(13);
@@ -886,7 +875,7 @@ client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0
             try {
                 yield member.send("You've been banned for being underage");
             }
-            catch (_h) {
+            catch (_g) {
                 yield interaction.message.reply("Failed to dm them");
             }
         }
@@ -904,6 +893,31 @@ client.on("interactionCreate", (interaction) => __awaiter(void 0, void 0, void 0
     }
     return;
 }));
+//age verification instructions
+client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    if (message.author.bot)
+        return;
+    if (message.channel.id != config_1.MODLOG_CHANNEL_ID)
+        return;
+    const code = message.content.slice(0, 5);
+    const restOfMessage = message.content.slice(5);
+    const user = wrongFormats.get(code);
+    if (!user)
+        return;
+    const server = (_a = client.guilds.cache.get(config_1.SERVER_ID)) !== null && _a !== void 0 ? _a : yield client.guilds.fetch(config_1.SERVER_ID);
+    const member = (_b = server.members.cache.get(user)) !== null && _b !== void 0 ? _b : yield server.members.fetch(user);
+    if (!member)
+        return;
+    try {
+        yield member.send("Your age verification image was of the wrong format:\n" +
+            restOfMessage +
+            `\nIf you want to send a new one you must start the process over in <#${config_1.AGE_VERIFICATION_CHANNEL_ID}>`);
+    }
+    catch (_c) {
+        yield message.reply("Couldn't dm them");
+    }
+}));
 //chud detector activation toggle - move all toggles into the same one to save memory
 let chudGenocide = false;
 let keepAnEyeOnHer = false;
@@ -912,7 +926,6 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
         return;
     if (message.author.id != config_1.MY_ID && message.author.id != config_1.LOLAPAZ_ID && message.author.id != config_1.AMY_ID)
         return;
-    console.log("hello");
     if (message.content.toLowerCase().includes("chud")) {
         chudGenocide = !chudGenocide;
         try {

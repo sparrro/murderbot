@@ -13,13 +13,15 @@ import gifs from "../assets/list.json";
 import { checkMessageContent } from "./utils/checkMessageContent";
 import { createAgeVerificationButton, createVerificationModButtons } from "./components";
 import { isChud } from "./utils/chuds";
+import { randomString } from "./utils/randomString";
 
 //cache
 const messages: OmitPartialGroupDMChannel<Message<boolean>>[] = [];
 const joins: number[] = [];
 const reminded: string[] = [];
 let assignMemberRole = false;
-const wantToBeVerified = new Set<String>();
+const wantToBeVerified = new Set<string>();
+const wrongFormats = new Map<string, string>();
 
 const client = new Client({
     intents: [
@@ -723,7 +725,7 @@ client.on("messageReactionRemove", async (reaction, user) => {
 //age verification process start
 client.on("interactionCreate", async (interaction) => {
     if (interaction.isButton()) {
-        if (interaction.customId == "age_verification_button") {
+        if (interaction.customId == "start_age_verification_button") {
             await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             wantToBeVerified.add(interaction.user.id);
             setTimeout(() => {
@@ -770,6 +772,9 @@ client.on("messageCreate", async (message) => {
                     files: [image!.url],
                     components
                 });
+                await message.reply({
+                    content: "Your submission has been deferred to the moderators"
+                })
             } else {
                 try {
                     await message.reply(
@@ -830,20 +835,21 @@ client.on("interactionCreate", async (interaction) => {
     if (interaction.customId.startsWith("age_wrong_format_")) {
         const userId = interaction.customId.slice(17);
         const member = server.members.cache.get(userId) ?? await server.members.fetch(userId);
-        if (member) {
-            try {
-                await member.send("Your age verification was rejected for not being the correct format") //kanske skicka instruktioner
-                await interaction.message.edit({
-                    content: `Rejected by ${interaction.user.displayName}`,
-                    files: [],
-                    components: []
-                })
-            } catch {
-                await interaction.message.reply("Failed to dm them")
-            }
-        } else {
-            await interaction.message.reply("I couldn't find them in the server to dm them");
+
+        if (!member) {
+            await interaction.message.edit({
+                content: "They seem to have left the server",
+                files: [],
+                components: []
+            });
+            return;
         }
+        const keyString = randomString(5);
+        wrongFormats.set(keyString, userId);
+        await interaction.message.reply({
+            content: `Reply to this message with the code ${keyString} followed by what's wrong with the submitted image and I'll dm it to them\n` +
+            `Example reply: "${keyString} You need to include your id card with your birthdate and picture visible"`
+        });
     }
 
     if (interaction.customId.startsWith("age_underage_")) {
@@ -870,6 +876,30 @@ client.on("interactionCreate", async (interaction) => {
 
     return;
 
+});
+
+//age verification instructions
+client.on("messageCreate", async (message) => {
+    if (message.author.bot) return;
+    if (message.channel.id != MODLOG_CHANNEL_ID) return;
+    const code = message.content.slice(0, 5);
+    const restOfMessage = message.content.slice(5);
+    const user = wrongFormats.get(code);
+    if (!user) return;
+    const server = client.guilds.cache.get(SERVER_ID!) ?? await client.guilds.fetch(SERVER_ID!);
+    const member = server.members.cache.get(user) ?? await server.members.fetch(user);
+    if (!member) return;
+    wrongFormats.delete(code);
+    try {
+        await member.send(
+            "Your age verification image was of the wrong format:\n" +
+            restOfMessage +
+            `\nIf you want to send a new one you must start the process over in <#${AGE_VERIFICATION_CHANNEL_ID}>`
+        );
+        await message.reply("Instructions sent");
+    } catch {
+        await message.reply("Couldn't dm them");
+    }
 });
 
 //chud detector activation toggle - move all toggles into the same one to save memory

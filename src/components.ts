@@ -3,7 +3,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js"
 
 export const createAgeVerificationButton = () => {
     const button = new ButtonBuilder()
-    .setCustomId("age_verification_button")
+    .setCustomId("start_age_verification_button")
     .setLabel("Get verified")
     .setStyle(ButtonStyle.Primary);
 
