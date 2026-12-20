@@ -912,6 +912,7 @@ client.on("messageCreate", (message) => __awaiter(void 0, void 0, void 0, functi
         return;
     if (message.author.id != config_1.MY_ID && message.author.id != config_1.LOLAPAZ_ID && message.author.id != config_1.AMY_ID)
         return;
+    console.log("hello");
     if (message.content.toLowerCase().includes("chud")) {
         chudGenocide = !chudGenocide;
         try {

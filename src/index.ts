@@ -211,6 +211,7 @@ client.on("messageCreate", async (message) => {
 
 });
 
+//mod demoter
 client.on("messageCreate", async (message) => {
     if (message.guild) return;
     if (message.author.id != MY_ID) return;
@@ -246,6 +247,7 @@ client.on("messageCreate", async (message) => {
     };
 });
 
+//autokicking the enemy if she posts something - no longer needed
 client.on("messageCreate", async (message) => {
     if (message.author.id == ENEMY_ID) {
         console.log("The enemy just posted");
@@ -266,7 +268,7 @@ client.on("messageCreate", async (message) => {
     };
 });
 
-//no longer needed
+//logging the enemy's reacts - no longer needed
 /* client.on("messageReactionAdd", async (reaction) => {
     if (reaction.users.cache.get(ENEMY_ID!)) {
         const server = client.guilds.cache.get(SERVER_ID!);
@@ -275,6 +277,7 @@ client.on("messageCreate", async (message) => {
     };
 }); */
 
+//spying on her
 client.on("messageCreate", async (message) => {
     if (message.author.id != LOLAPAZ_ID) return;
     if (!keepAnEyeOnHer) return;
@@ -285,6 +288,7 @@ client.on("messageCreate", async (message) => {
     });
 });
 
+//member leaving logger
 client.on("guildMemberRemove", async (leaver) => {
     const server = client.guilds.cache.get(SERVER_ID!);
     const modLog = (await server?.channels.fetch())?.get(MODLOG_CHANNEL_ID!) as TextChannel | null | undefined;
@@ -298,6 +302,7 @@ client.on("guildMemberRemove", async (leaver) => {
     await modLog.send(`<@${leaver.user.id}> (${leaver.user.displayName}, id ${leaver.user.id}) left\nThey joined at ${date} (here for ${timeSpent})`);
 });
 
+//deleting bochi's dungeon spam
 client.on("messageCreate", async (message) => {
     if (message.author.id != BOTCHI_ID) return;
     if (message.channel.id != DUNGEON_CHANNEL_ID) return;
@@ -306,6 +311,7 @@ client.on("messageCreate", async (message) => {
     return;
 });
 
+//reminding her not to user her private account
 client.on("messageCreate", async (message) => {
     if (message.author.id != AMY_ID) return;
     if (message.channel.id == MODLOG_CHANNEL_ID) return;
@@ -313,39 +319,14 @@ client.on("messageCreate", async (message) => {
     await message.author.send("You're on your private account dummy!");
 });
 
-/* client.on("messageCreate", async (message) => { //get rid of this and just do the on join individual ones
-    if (message.guild) return;
-    if (message.author.id != LOLAPAZ_ID && message.author.id != AMY_ID && message.author.id != MY_ID) return;
-    if (!message.content.toLowerCase().includes("member role")) return;
-    const reply = await message.author.send("Order received, I'll set to work reminding them...");
-    let remindees = 0;
-    const server = client.guilds.cache.get(SERVER_ID!);
-    const members = await server?.members.fetch();
-    if (!members) {
-        console.log("Couldn't get member list");
-        return;
-    };
-    for (const [, member] of members) {
-        if (!member.roles.cache.has(MEMBER_ROLE_ID!) && !reminded.includes(member.id)) {
-            try {
-                await member.send("Hello there! I'm the head of security for Lola Paz's server\nI just wanted to let you know there's a lot more to the server than you can see upon joining\nYou can gain access to the rest of it by going to the 『♡』survey『♡』channel and answering some of the surveys to get the member role");
-                reminded.push(member.id);
-                remindees++;
-            } catch {
-                console.log(`Could not dm ${member.displayName}`);
-            };
-        };
-    };
-    await reply.edit(`Order received, I'll set to work reminding them...\nSent reminders to ${remindees} people\nAll done`);
-    return;
-}); */
-
-client.on("guildMemberAdd", async (member) => {
+//qatari ban - redundant
+/* client.on("guildMemberAdd", async (member) => {
     if (member.id === QATARI_ID) {
         await banUser(member, "You're not welcome back unless you apologise to Lola first");
     };
-});
+}); */
 
+//new member welcome
 client.on("guildMemberAdd", async (member ) => {
     const server = client.guilds.cache.get(SERVER_ID!);
     await server!.channels.fetch();
@@ -403,6 +384,7 @@ client.on("guildMemberAdd", async (member ) => {
     }
 }); */
 
+//role assignment
 client.on("messageReactionAdd", async (reaction, user) => {
     if (reaction.message.channelId != ROLES_CHANNEL_ID) return;
     const server = client.guilds.cache.get(SERVER_ID!);
@@ -570,6 +552,7 @@ client.on("messageReactionAdd", async (reaction, user) => {
     return;
 });
 
+//role removal
 client.on("messageReactionRemove", async (reaction, user) => {
     if (reaction.message.channelId != ROLES_CHANNEL_ID) return;
     const server = client.guilds.cache.get(SERVER_ID!);
@@ -737,6 +720,7 @@ client.on("messageReactionRemove", async (reaction, user) => {
     return;
 });
 
+//age verification process start
 client.on("interactionCreate", async (interaction) => {
     if (interaction.isButton()) {
         if (interaction.customId == "age_verification_button") {
@@ -765,6 +749,7 @@ client.on("interactionCreate", async (interaction) => {
     } else return;
 });
 
+//age verification submission
 client.on("messageCreate", async (message) => {
     if (message.author.bot) return;
     if (message.guild) return;
@@ -807,6 +792,7 @@ client.on("messageCreate", async (message) => {
     } else return; 
 });
 
+//age verification approval or rejection
 client.on("interactionCreate", async (interaction) => {
 
     if (interaction.user.bot) return;
