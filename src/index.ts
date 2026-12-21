@@ -854,6 +854,13 @@ client.on("interactionCreate", async (interaction) => {
             content: `Reply to this message with the code ${keyString} followed by what's wrong with the submitted image and I'll dm it to them\n` +
             `Example reply: "${keyString} You need to include your id card with your birthdate and picture visible"`
         });
+        setTimeout(async () => {
+            await interaction.message.edit({
+                content: `Rejected by ${interaction.user.displayName} for wrong format`,
+                files: [],
+                components: []
+            })
+        }, 1000 * 60 * 15);
     }
 
     if (interaction.customId.startsWith("age_underage_")) {
